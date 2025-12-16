@@ -1,0 +1,243 @@
+/* =========================================
+   1. RESET E ESTRUTURA GLOBAL
+   ========================================= */
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0; padding: 0; width: 100%; min-height: 100vh;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+/* =========================================
+   2. VARIÁVEIS DE TEMA
+   ========================================= */
+:root {
+  --bg-body: #121212;
+  --bg-card: #1e1e1e;
+  --bg-input: #2c2c2c;
+  --text-main: #e0e0e0;
+  --text-muted: #a0a0a0;
+  --border-color: #333;
+  --shadow: rgba(0,0,0,0.5);
+  --primary-color: #e74c3c;
+  --dropdown-bg: #2c2c2c;
+  --dropdown-hover: #3a3a3a;
+  --arrow-color: #ffffff;
+  --calendar-filter: invert(1);
+}
+
+.light-mode {
+  --bg-body: #ffffff;
+  --bg-card: #ffffff;
+  --bg-input: #f9fafb; 
+  --text-main: #374151;
+  --text-muted: #6b7280;
+  --border-color: #555555; 
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --primary-color: #2563eb;
+  --dropdown-bg: #ffffff;
+  --dropdown-hover: #e5e7eb;
+  --arrow-color: #374151;
+  --calendar-filter: none;
+}
+
+/* =========================================
+   3. LAYOUT
+   ========================================= */
+.app-container {
+  width: 100%; min-height: 100vh;
+  display: flex; justify-content: center; align-items: flex-start;
+  padding-top: 40px; background-color: var(--bg-body);
+}
+
+.dashboard { width: 100%; max-width: 1100px; padding: 0 20px 40px 20px; }
+
+/* =========================================
+   4. HEADER E BOTÕES
+   ========================================= */
+.header-container {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);
+}
+h1 { margin: 0; color: var(--primary-color); text-transform: uppercase; font-size: 1.8rem; }
+
+.header-actions { display: flex; gap: 10px; align-items: center; }
+
+.theme-toggle-btn {
+  background: transparent; border: 1px solid var(--border-color); color: var(--text-main);
+  padding: 8px 12px; border-radius: 20px; cursor: pointer; font-weight: 600;
+}
+
+.login-btn {
+  background-color: transparent; color: var(--primary-color); border: 2px solid var(--primary-color);
+  padding: 8px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; transition: all 0.3s;
+}
+.login-btn:hover { background-color: var(--primary-color); color: white; }
+
+.export-btn, .import-btn {
+  background-color: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color);
+  padding: 8px 15px; border-radius: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px;
+}
+.export-btn:hover, .import-btn:hover { border-color: var(--text-main); background-color: var(--bg-card); }
+
+.profile-btn {
+  background: none; border: none; color: var(--text-main); cursor: pointer; 
+  font-weight: 600; display: flex; align-items: center; gap: 5px;
+}
+.profile-btn:hover { color: var(--primary-color); text-decoration: underline; }
+
+/* =========================================
+   5. INPUTS
+   ========================================= */
+.add-car-form {
+  background-color: var(--bg-card); padding: 30px; border-radius: 8px;
+  box-shadow: var(--shadow); margin-bottom: 40px; border: 1px solid var(--border-color);
+}
+.form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+.input-with-arrow { position: relative; width: 100%; }
+.input-with-arrow::after {
+  content: ''; position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
+  width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 5px solid var(--arrow-color); pointer-events: none; z-index: 10;
+}
+
+/* Inputs Gerais */
+input {
+  width: 100%; padding: 12px; padding-right: 35px; border-radius: 6px;
+  border: 1px solid var(--border-color); background-color: var(--bg-input);
+  color: var(--text-main); font-size: 0.95rem; cursor: pointer;
+  transition: border-color 0.2s;
+}
+input:focus { outline: 2px solid var(--primary-color); border-color: var(--primary-color); }
+input[type=number] { -moz-appearance: textfield !important; }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none !important; margin: 0 !important; }
+
+/* Data */
+input[type="date"] { display: flex; flex-direction: row-reverse; justify-content: flex-end; padding-right: 4px; }
+input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; filter: var(--calendar-filter); opacity: 0.7; margin-left: 10px; }
+.light-mode input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.3); }
+
+/* =========================================
+   6. MENUS DROPDOWN (CORREÇÃO SCROLL)
+   ========================================= */
+.dropdown-list {
+  position: absolute;
+  top: 105%;
+  left: 0;
+  width: 100%;
+  background-color: var(--dropdown-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  
+  /* Altura controlada para forçar scroll */
+  max-height: 180px; 
+  
+  /* Scroll e Comportamento */
+  overflow-y: auto; 
+  overscroll-behavior: contain; /* IMPEDE A PÁGINA DE ROLAR */
+  
+  z-index: 9999; /* Muito alto para ficar acima de tudo */
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+}
+
+/* Scrollbar Bonita */
+.dropdown-list::-webkit-scrollbar { width: 8px; }
+.dropdown-list::-webkit-scrollbar-track { background: var(--bg-input); border-radius: 6px; }
+.dropdown-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; border: 2px solid var(--bg-input); }
+.dropdown-list::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+.dropdown-item {
+  padding: 12px 15px; /* Mais espaço para clicar */
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-main);
+  background: var(--dropdown-bg); /* Garante fundo opaco */
+}
+.dropdown-item:hover { background-color: var(--dropdown-hover); color: var(--primary-color); }
+
+/* =========================================
+   7. TOOLBAR E BOTÕES
+   ========================================= */
+.main-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 25px; gap: 15px;
+  padding: 15px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color);
+  box-shadow: var(--shadow);
+}
+.toolbar-left { flex: 1.5; display: flex; gap: 10px; }
+.search-input { width: 100%; padding-left: 15px; }
+.toolbar-center { color: var(--text-muted); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+.toolbar-right { display: flex; gap: 10px; flex: 1.5; justify-content: flex-end; }
+.filter-input-small { width: 140px !important; }
+
+.add-btn {
+  background-color: var(--primary-color); color: white; border: none; padding: 15px;
+  border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; text-transform: uppercase;
+}
+.add-btn:hover { opacity: 0.9; }
+
+.col-2 { grid-column: span 2; } .col-3 { grid-column: span 3; } .col-4 { grid-column: span 4; }
+
+/* =========================================
+   8. GRELHA DE CARROS
+   ========================================= */
+.garage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+.car-card {
+  background-color: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: 8px; overflow: hidden; box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+}
+.car-image { width: 100%; height: 200px; object-fit: cover; }
+.car-info { padding: 20px; display: flex; flex-direction: column; flex-grow: 1; }
+.car-info h2 { margin: 0 0 10px 0; font-size: 1.3rem; color: var(--text-main); font-weight: 800; }
+.car-details { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+.tag {
+  background: var(--bg-input); padding: 4px 8px; border-radius: 4px;
+  font-size: 0.8rem; border: 1px solid var(--border-color); color: var(--text-main);
+}
+.card-actions { display: flex; gap: 10px; margin-top: auto; }
+.btn-small { flex: 1; padding: 10px; border: none; border-radius: 4px; color: white; cursor: pointer; font-weight:bold;}
+.btn-blue { background: #3b82f6; }
+.btn-yellow { background: #f59e0b; color: #121212 !important; }
+.btn-red { background: #ef4444; }
+
+/* =========================================
+   9. MODAIS
+   ========================================= */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8);
+  display: flex; justify-content: center; align-items: center; z-index: 5000; backdrop-filter: blur(4px);
+}
+.modal-content {
+  background: var(--bg-card); padding: 30px; border-radius: 12px;
+  width: 90%; max-width: 600px; max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); color: var(--text-main);
+  position: relative;
+}
+
+.filters-row {
+  display: flex; gap: 10px; margin-bottom: 15px; background: var(--bg-input);
+  padding: 15px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap; align-items: flex-end;
+}
+.filter-group { flex: 1; min-width: 120px; }
+.filter-group label { display: block; font-size: 0.75rem; margin-bottom: 5px; color: var(--text-muted); }
+
+.btn-apply-filters { background-color: #10b981; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; height: 42px; }
+.btn-clear-filters { background-color: #6b7280; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; height: 42px; }
+.total-simple-row { text-align: right; padding: 10px 0; margin-bottom: 10px; font-size: 1.1rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); }
+.total-badge { background-color: #10b981; color: white; padding: 5px 12px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; margin-right: 15px; }
+
+/* AUTH */
+.auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+.auth-tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: var(--text-muted); font-weight: 600; }
+.auth-tab.active { color: var(--primary-color); border-bottom: 3px solid var(--primary-color); }
+.auth-input { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); }
+.auth-submit-btn { width: 100%; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+.user-welcome { font-weight: 600; color: var(--text-main); margin-right: 10px; }
