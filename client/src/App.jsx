@@ -1,10 +1,10 @@
 import React from 'react';
 import './App.css';
 
-// Define API URL (Cloud or Local)
+// Define API URL (Cloud ou Local)
 const VITE_API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-// --- DATA ---
+// --- DADOS ---
 const CAR_DB = {
   "Audi": ["A1", "A3", "A4", "A5", "A6", "Q2", "Q3", "Q5", "Q7", "TT", "R8"],
   "BMW": ["Série 1", "Série 2", "Série 3", "Série 4", "Série 5", "X1", "X3", "X5", "X6", "Z4"],
@@ -34,6 +34,9 @@ class App extends React.Component {
   constructor(props) {
     super(props);
     this.fileInputRef = React.createRef();
+    // Referência para detetar cliques fora
+    this.wrapperRef = React.createRef();
+    
     this.state = {
       theme: 'light', 
       
@@ -65,7 +68,22 @@ class App extends React.Component {
 
   componentDidMount() {
     if (this.state.token) { this.carregarGaragem(); this.carregarStats(); }
+    // Adiciona o detetor de cliques ao iniciar
+    document.addEventListener('mousedown', this.handleClickOutside);
   }
+
+  componentWillUnmount() {
+    // Remove o detetor de cliques ao sair para não dar erro
+    document.removeEventListener('mousedown', this.handleClickOutside);
+  }
+
+  // --- NOVA FUNÇÃO PARA FECHAR MENUS ---
+  handleClickOutside = (event) => {
+    // Se o clique não foi dentro de um elemento com a classe "input-with-arrow" ou dropdown-list
+    if (this.state.activeDropdown && !event.target.closest('.input-with-arrow') && !event.target.closest('.dropdown-list')) {
+      this.closeDropdowns();
+    }
+  };
 
   toggleTheme = () => { this.setState((prevState) => ({ theme: prevState.theme === 'dark' ? 'light' : 'dark' })); };
   
@@ -79,7 +97,6 @@ class App extends React.Component {
     const payload = { email: authEmail, password: authPassword };
     if (authMode === 'register') { payload.firstName = authFirstName; payload.lastName = authLastName; }
 
-    // FIXED: Use VITE_API_URL
     fetch(`${VITE_API_URL}${endpoint}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
     })
@@ -106,7 +123,6 @@ class App extends React.Component {
 
   handleUpdateProfile = () => {
     const { editProfileFirst, editProfileLast, editProfileEmail, editProfilePass } = this.state;
-    // FIXED: Use VITE_API_URL
     fetch(`${VITE_API_URL}/auth/update`, {
       method: "PUT", headers: this.authHeaders(),
       body: JSON.stringify({ firstName: editProfileFirst, lastName: editProfileLast, email: editProfileEmail, newPassword: editProfilePass })
@@ -130,7 +146,6 @@ class App extends React.Component {
         const promessas = veiculos.map(async (carro) => {
           if (!carro._id) return { ...carro, historico_manutencoes: [] };
           try {
-            // FIXED: Use VITE_API_URL
             const res = await fetch(`${VITE_API_URL}/veiculos/${carro._id}/manutencoes`, { headers: this.authHeaders() });
             if (!res.ok) return { ...carro, historico_manutencoes: [] };
             const manutencoes = await res.json();
@@ -157,14 +172,12 @@ class App extends React.Component {
         if (this.state.token) {
           for (const car of importedData) {
             const { _id, historico_manutencoes, ...carData } = car;
-            // FIXED: Use VITE_API_URL
             const resCar = await fetch(`${VITE_API_URL}/veiculos`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(carData) });
             const newCar = await resCar.json();
             novosVeiculos.push(newCar);
             if (historico_manutencoes && Array.isArray(historico_manutencoes)) {
               for (const maint of historico_manutencoes) {
                 const { _id, veiculo_id, ...maintData } = maint;
-                // FIXED: Use VITE_API_URL
                 await fetch(`${VITE_API_URL}/veiculos/${newCar._id}/manutencoes`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(maintData) });
               }
             }
@@ -192,12 +205,8 @@ class App extends React.Component {
   };
 
   // --- API ---
-  // FIXED: Use VITE_API_URL
   carregarGaragem = () => { if(!this.state.token) return; fetch(`${VITE_API_URL}/veiculos`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ veiculos: Array.isArray(d)?d:[] })).catch(console.error); };
-  
-  // FIXED: Use VITE_API_URL
   carregarStats = () => { if(!this.state.token) return; fetch(`${VITE_API_URL}/dashboard/stats`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ stats:d })).catch(console.error); }
-  
   formatarMatricula = (v) => { const l = v.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().substring(0, 6); if (l.length > 4) return `${l.slice(0, 2)}-${l.slice(2, 4)}-${l.slice(4)}`; else if (l.length > 2) return `${l.slice(0, 2)}-${l.slice(2)}`; return l; };
   handleMatriculaChange = (e) => this.setState({ novaMatricula: this.formatarMatricula(e.target.value) });
   handleEditMatriculaChange = (e) => this.atualizarCampoEdicao('matricula', this.formatarMatricula(e.target.value));
@@ -207,27 +216,20 @@ class App extends React.Component {
     if (!novaMarca || !novoModelo || !novoAno || !novoKm || !novoSegmento || !novoCombustivel || !novaMatricula) return alert("Preencha campos.");
     const novoCarro = { marca: novaMarca, modelo: novoModelo, ano: parseInt(novoAno), km_atuais: parseInt(novoKm), imagem_url: novaImagem || "https://placehold.co/600x400?text=Sem+Foto", segmento: novoSegmento, combustivel: novoCombustivel, matricula: novaMatricula };
     if (this.state.token) {
-      // FIXED: Use VITE_API_URL
       fetch(`${VITE_API_URL}/veiculos`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(novoCarro) }).then(() => { this.setState({ novaMarca: "", novoModelo: "", novoAno: "", novoKm: "", novaImagem: "", novoSegmento: "", novoCombustivel: "", novaMatricula: "" }); this.carregarGaragem(); });
     } else {
       this.setState(p => ({ veiculos: [...p.veiculos, { ...novoCarro, _id: "g_"+Date.now() }], novaMarca: "", novoModelo: "", novoAno: "", novoKm: "", novaImagem: "", novoSegmento: "", novoCombustivel: "", novaMatricula: "" }));
     }
   };
   apagarCarro = (id) => { if(!window.confirm("Vender?")) return; if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${id}`, { method: "DELETE", headers: this.authHeaders() }).then(() => this.carregarGaragem()); else this.setState(p => ({ veiculos: p.veiculos.filter(v => v._id !== id) })); };
-  
-  // FIXED: Use VITE_API_URL
   guardarEdicao = () => { const c = this.state.carroParaEditar; if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${c._id}`, { method: "PUT", headers: this.authHeaders(), body: JSON.stringify(c) }).then(() => { this.setState({ carroParaEditar: null }); this.carregarGaragem(); }); else this.setState(p => ({ veiculos: p.veiculos.map(v => v._id === c._id ? c : v), carroParaEditar: null })); };
-  
   abrirManutencoes = (c) => {
     this.setState({ carroSelecionado: c, filtroDataInicio: "", filtroDataFim: "", filtroPrecoMin: "", filtroPrecoMax: "", filtrosAplicados: { inicio: "", fim: "", min: "", max: "" } });
-    // FIXED: Use VITE_API_URL
     if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${c._id}/manutencoes`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ manutencoesAtuais: d }));
     else this.setState({ manutencoesAtuais: this.state.guestManutencoes.filter(m => m.veiculo_id === c._id) });
   };
-  
   adicionarManutencao = () => {
     const id = this.state.carroSelecionado._id; const s = { tipo: this.state.novoServicoTipo, data_servico: this.state.novoServicoData, custo: parseFloat(this.state.novoServicoCusto), descricao: this.state.novoServicoDesc };
-    // FIXED: Use VITE_API_URL
     if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${id}/manutencoes`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(s) }).then(() => { this.setState({ novoServicoTipo: "", novoServicoData: "", novoServicoCusto: "", novoServicoDesc: "" }); this.abrirManutencoes(this.state.carroSelecionado); });
     else { const nm = { ...s, _id: "gm_"+Date.now(), veiculo_id: id }; this.setState(p => ({ guestManutencoes: [...p.guestManutencoes, nm], manutencoesAtuais: [...p.manutencoesAtuais, nm], novoServicoTipo: "", novoServicoData: "", novoServicoCusto: "", novoServicoDesc: "" })); }
   };
@@ -280,7 +282,8 @@ class App extends React.Component {
 
     return (
       <div className={`app-container ${this.state.theme === 'light' ? 'light-mode' : ''}`}>
-        {this.state.activeDropdown && <div style={{position: 'fixed', top:0, left:0, width:'100%', height:'100%', zIndex: 1500}} onClick={this.closeDropdowns}/>}
+        
+        {/* IMPORTANTE: Removi o "div gigante" anterior que bloqueava o ecrã. Agora o handleClickOutside trata disto. */}
 
         <div className="dashboard">
           <div className="header-container">
@@ -322,13 +325,13 @@ class App extends React.Component {
                 {this.state.activeDropdown === 'ano' && <ul className="dropdown-list">{anos.map(a => <li key={a} className="dropdown-item" onMouseDown={(e) => { e.preventDefault(); this.selectOption(e, 'novoAno', a); }}>{a}</li>)}</ul>}
               </div>
 
-              {/* COMBUSTIVEL (Agora Custom) */}
+              {/* COMBUSTIVEL */}
               <div className="input-with-arrow" style={this.getWrapperStyle('combustivel')}>
                 <input placeholder="Combustível *" value={this.state.novoCombustivel} onChange={(e) => this.setState({ novoCombustivel: e.target.value })} onFocus={() => this.toggleDropdown('combustivel')} onClick={() => this.toggleDropdown('combustivel')} onKeyDown={this.handleKeyDown}/>
                 {this.state.activeDropdown === 'combustivel' && <ul className="dropdown-list">{fuelsFiltrados.map(f => <li key={f} className="dropdown-item" onMouseDown={(e) => { e.preventDefault(); this.selectOption(e, 'novoCombustivel', f); }}>{f}</li>)}</ul>}
               </div>
 
-              {/* SEGMENTO (Agora Custom) */}
+              {/* SEGMENTO */}
               <div className="input-with-arrow" style={this.getWrapperStyle('segmento')}>
                 <input placeholder="Segmento *" value={this.state.novoSegmento} onChange={(e) => this.setState({ novoSegmento: e.target.value })} onFocus={() => this.toggleDropdown('segmento')} onClick={() => this.toggleDropdown('segmento')} onKeyDown={this.handleKeyDown}/>
                 {this.state.activeDropdown === 'segmento' && <ul className="dropdown-list">{segmentsFiltrados.map(s => <li key={s} className="dropdown-item" onMouseDown={(e) => { e.preventDefault(); this.selectOption(e, 'novoSegmento', s); }}>{s}</li>)}</ul>}
