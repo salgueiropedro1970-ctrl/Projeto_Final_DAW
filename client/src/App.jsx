@@ -1,6 +1,7 @@
 import React from 'react';
 import './App.css';
 
+// Define o URL da API (Nuvem ou Local)
 const VITE_API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 // --- DADOS ---
@@ -78,7 +79,8 @@ class App extends React.Component {
     const payload = { email: authEmail, password: authPassword };
     if (authMode === 'register') { payload.firstName = authFirstName; payload.lastName = authLastName; }
 
-    fetch(`http://localhost:8000${endpoint}`, {
+    // CORREÇÃO: Usar VITE_API_URL
+    fetch(`${VITE_API_URL}${endpoint}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
     })
     .then(async res => { const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.message || 'Erro'); return data; })
@@ -104,7 +106,8 @@ class App extends React.Component {
 
   handleUpdateProfile = () => {
     const { editProfileFirst, editProfileLast, editProfileEmail, editProfilePass } = this.state;
-    fetch(`http://localhost:8000/auth/update`, {
+    // CORREÇÃO: Usar VITE_API_URL
+    fetch(`${VITE_API_URL}/auth/update`, {
       method: "PUT", headers: this.authHeaders(),
       body: JSON.stringify({ firstName: editProfileFirst, lastName: editProfileLast, email: editProfileEmail, newPassword: editProfilePass })
     })
@@ -127,7 +130,8 @@ class App extends React.Component {
         const promessas = veiculos.map(async (carro) => {
           if (!carro._id) return { ...carro, historico_manutencoes: [] };
           try {
-            const res = await fetch(`http://localhost:8000/veiculos/${carro._id}/manutencoes`, { headers: this.authHeaders() });
+            // CORREÇÃO: Usar VITE_API_URL
+            const res = await fetch(`${VITE_API_URL}/veiculos/${carro._id}/manutencoes`, { headers: this.authHeaders() });
             if (!res.ok) return { ...carro, historico_manutencoes: [] };
             const manutencoes = await res.json();
             return { ...carro, historico_manutencoes: Array.isArray(manutencoes) ? manutencoes : [] };
@@ -153,13 +157,15 @@ class App extends React.Component {
         if (this.state.token) {
           for (const car of importedData) {
             const { _id, historico_manutencoes, ...carData } = car;
-            const resCar = await fetch("http://localhost:8000/veiculos", { method: "POST", headers: this.authHeaders(), body: JSON.stringify(carData) });
+            // CORREÇÃO: Usar VITE_API_URL
+            const resCar = await fetch(`${VITE_API_URL}/veiculos`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(carData) });
             const newCar = await resCar.json();
             novosVeiculos.push(newCar);
             if (historico_manutencoes && Array.isArray(historico_manutencoes)) {
               for (const maint of historico_manutencoes) {
                 const { _id, veiculo_id, ...maintData } = maint;
-                await fetch(`http://localhost:8000/veiculos/${newCar._id}/manutencoes`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(maintData) });
+                // CORREÇÃO: Usar VITE_API_URL
+                await fetch(`${VITE_API_URL}/veiculos/${newCar._id}/manutencoes`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(maintData) });
               }
             }
           }
@@ -186,8 +192,12 @@ class App extends React.Component {
   };
 
   // --- API ---
-  carregarGaragem = () => { if(!this.state.token) return; fetch("http://localhost:8000/veiculos", { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ veiculos: Array.isArray(d)?d:[] })).catch(console.error); };
-  carregarStats = () => { if(!this.state.token) return; fetch("http://localhost:8000/dashboard/stats", { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ stats:d })).catch(console.error); }
+  // CORREÇÃO: Usar VITE_API_URL
+  carregarGaragem = () => { if(!this.state.token) return; fetch(`${VITE_API_URL}/veiculos`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ veiculos: Array.isArray(d)?d:[] })).catch(console.error); };
+  
+  // CORREÇÃO: Usar VITE_API_URL
+  carregarStats = () => { if(!this.state.token) return; fetch(`${VITE_API_URL}/dashboard/stats`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ stats:d })).catch(console.error); }
+  
   formatarMatricula = (v) => { const l = v.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().substring(0, 6); if (l.length > 4) return `${l.slice(0, 2)}-${l.slice(2, 4)}-${l.slice(4)}`; else if (l.length > 2) return `${l.slice(0, 2)}-${l.slice(2)}`; return l; };
   handleMatriculaChange = (e) => this.setState({ novaMatricula: this.formatarMatricula(e.target.value) });
   handleEditMatriculaChange = (e) => this.atualizarCampoEdicao('matricula', this.formatarMatricula(e.target.value));
@@ -197,21 +207,28 @@ class App extends React.Component {
     if (!novaMarca || !novoModelo || !novoAno || !novoKm || !novoSegmento || !novoCombustivel || !novaMatricula) return alert("Preencha campos.");
     const novoCarro = { marca: novaMarca, modelo: novoModelo, ano: parseInt(novoAno), km_atuais: parseInt(novoKm), imagem_url: novaImagem || "https://placehold.co/600x400?text=Sem+Foto", segmento: novoSegmento, combustivel: novoCombustivel, matricula: novaMatricula };
     if (this.state.token) {
-      fetch("http://localhost:8000/veiculos", { method: "POST", headers: this.authHeaders(), body: JSON.stringify(novoCarro) }).then(() => { this.setState({ novaMarca: "", novoModelo: "", novoAno: "", novoKm: "", novaImagem: "", novoSegmento: "", novoCombustivel: "", novaMatricula: "" }); this.carregarGaragem(); });
+      // CORREÇÃO: Usar VITE_API_URL
+      fetch(`${VITE_API_URL}/veiculos`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(novoCarro) }).then(() => { this.setState({ novaMarca: "", novoModelo: "", novoAno: "", novoKm: "", novaImagem: "", novoSegmento: "", novoCombustivel: "", novaMatricula: "" }); this.carregarGaragem(); });
     } else {
       this.setState(p => ({ veiculos: [...p.veiculos, { ...novoCarro, _id: "g_"+Date.now() }], novaMarca: "", novoModelo: "", novoAno: "", novoKm: "", novaImagem: "", novoSegmento: "", novoCombustivel: "", novaMatricula: "" }));
     }
   };
-  apagarCarro = (id) => { if(!window.confirm("Vender?")) return; if (this.state.token) fetch(`http://localhost:8000/veiculos/${id}`, { method: "DELETE", headers: this.authHeaders() }).then(() => this.carregarGaragem()); else this.setState(p => ({ veiculos: p.veiculos.filter(v => v._id !== id) })); };
-  guardarEdicao = () => { const c = this.state.carroParaEditar; if (this.state.token) fetch(`http://localhost:8000/veiculos/${c._id}`, { method: "PUT", headers: this.authHeaders(), body: JSON.stringify(c) }).then(() => { this.setState({ carroParaEditar: null }); this.carregarGaragem(); }); else this.setState(p => ({ veiculos: p.veiculos.map(v => v._id === c._id ? c : v), carroParaEditar: null })); };
+  apagarCarro = (id) => { if(!window.confirm("Vender?")) return; if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${id}`, { method: "DELETE", headers: this.authHeaders() }).then(() => this.carregarGaragem()); else this.setState(p => ({ veiculos: p.veiculos.filter(v => v._id !== id) })); };
+  
+  // CORREÇÃO: Usar VITE_API_URL
+  guardarEdicao = () => { const c = this.state.carroParaEditar; if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${c._id}`, { method: "PUT", headers: this.authHeaders(), body: JSON.stringify(c) }).then(() => { this.setState({ carroParaEditar: null }); this.carregarGaragem(); }); else this.setState(p => ({ veiculos: p.veiculos.map(v => v._id === c._id ? c : v), carroParaEditar: null })); };
+  
   abrirManutencoes = (c) => {
     this.setState({ carroSelecionado: c, filtroDataInicio: "", filtroDataFim: "", filtroPrecoMin: "", filtroPrecoMax: "", filtrosAplicados: { inicio: "", fim: "", min: "", max: "" } });
-    if (this.state.token) fetch(`http://localhost:8000/veiculos/${c._id}/manutencoes`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ manutencoesAtuais: d }));
+    // CORREÇÃO: Usar VITE_API_URL
+    if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${c._id}/manutencoes`, { headers: this.authHeaders() }).then(r=>r.json()).then(d=>this.setState({ manutencoesAtuais: d }));
     else this.setState({ manutencoesAtuais: this.state.guestManutencoes.filter(m => m.veiculo_id === c._id) });
   };
+  
   adicionarManutencao = () => {
     const id = this.state.carroSelecionado._id; const s = { tipo: this.state.novoServicoTipo, data_servico: this.state.novoServicoData, custo: parseFloat(this.state.novoServicoCusto), descricao: this.state.novoServicoDesc };
-    if (this.state.token) fetch(`http://localhost:8000/veiculos/${id}/manutencoes`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(s) }).then(() => { this.setState({ novoServicoTipo: "", novoServicoData: "", novoServicoCusto: "", novoServicoDesc: "" }); this.abrirManutencoes(this.state.carroSelecionado); });
+    // CORREÇÃO: Usar VITE_API_URL
+    if (this.state.token) fetch(`${VITE_API_URL}/veiculos/${id}/manutencoes`, { method: "POST", headers: this.authHeaders(), body: JSON.stringify(s) }).then(() => { this.setState({ novoServicoTipo: "", novoServicoData: "", novoServicoCusto: "", novoServicoDesc: "" }); this.abrirManutencoes(this.state.carroSelecionado); });
     else { const nm = { ...s, _id: "gm_"+Date.now(), veiculo_id: id }; this.setState(p => ({ guestManutencoes: [...p.guestManutencoes, nm], manutencoesAtuais: [...p.manutencoesAtuais, nm], novoServicoTipo: "", novoServicoData: "", novoServicoCusto: "", novoServicoDesc: "" })); }
   };
 
